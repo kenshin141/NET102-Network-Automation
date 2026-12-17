@@ -1,0 +1,756 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Automation Dashboard | CRUD</title>
+
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 25px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            width: 100%;
+            max-width: 1250px;
+            margin: auto;
+            align-items: stretch;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            min-width: 0;
+        }
+
+        /* INVENTORY TABLE */
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px 8px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            color: var(--text-muted);
+        }
+
+        .status-dot {
+            height: 9px;
+            width: 9px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .online {
+            background: var(--success);
+        }
+
+        .offline {
+            background: var(--danger);
+        }
+
+        .status-text {
+            font-size: 0.82rem;
+            white-space: nowrap;
+        }
+
+        /* CRUD SECTIONS */
+
+        .crud-section {
+            margin-bottom: 16px;
+            padding: 15px;
+            background: var(--bg-color);
+            border-radius: 8px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .crud-section.create {
+            border-left-color: var(--success);
+        }
+
+        .crud-section.read {
+            border-left-color: var(--primary);
+        }
+
+        .crud-section.update {
+            border-left-color: var(--warning);
+        }
+
+        .crud-section.delete {
+            border-left-color: var(--danger);
+        }
+
+        .crud-section h3 {
+            margin-top: 0;
+            font-size: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        input, select {
+            width: 100%;
+            min-width: 0;
+            padding: 9px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--panel-bg);
+            color: white;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+        }
+
+        label {
+            display: block;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+        }
+
+        .btn {
+            padding: 9px 14px;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.85;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-create {
+            background: var(--success);
+        }
+
+        .btn-read {
+            background: var(--primary);
+        }
+
+        .btn-update {
+            background: var(--warning);
+        }
+
+        .btn-delete {
+            background: var(--danger);
+        }
+
+        /* EXECUTION TERMINAL */
+
+        #terminal {
+            background: #000;
+            color: #4ade80;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: Consolas, monospace;
+            height: 300px;
+            overflow-y: auto;
+            margin-top: 15px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            border: 1px solid var(--border);
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        .terminal-success {
+            color: #4ade80;
+        }
+
+        .terminal-error {
+            color: #f87171;
+        }
+
+        .terminal-info {
+            color: #60a5fa;
+        }
+
+        .hint {
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            margin-top: 6px;
+        }
+
+        .device-selector {
+            margin-bottom: 20px;
+        }
+
+        .device-selector label {
+            font-weight: bold;
+        }
+
+        @media (max-width: 850px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 500px) {
+            body {
+                padding: 12px;
+            }
+
+            .form-group {
+                flex-direction: column;
+            }
+
+            table {
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Network Automation Dashboard</h1>
+    <p>Interactive CRUD Operations via Netmiko</p>
+</header>
+
+<div class="dashboard">
+
+    <!-- LEFT PANEL -->
+
+    <div class="panel">
+
+        <h2>Live Device Inventory</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Device</th>
+                    <th>IP Address</th>
+                    <th>Network</th>
+                    <th>Management</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for device, data in status.items() %}
+                <tr>
+                    <td><strong>{{ device }}</strong></td>
+
+                    <td>{{ data.host }}</td>
+
+                    <td>
+                        {% if data.reachable %}
+                            <span class="status-dot online"></span>
+                            <span class="status-text">Reachable</span>
+                        {% else %}
+                            <span class="status-dot offline"></span>
+                            <span class="status-text">Unreachable</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if data.online %}
+                            <span class="status-dot online"></span>
+                            <span class="status-text">Available</span>
+                        {% else %}
+                            <span class="status-dot offline"></span>
+                            <span class="status-text">Unavailable</span>
+                        {% endif %}
+
+                        <div class="hint">
+                            Port {{ data.management_port }}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p class="hint">
+            Network = Ping response |
+            Management = SSH/Telnet TCP port
+        </p>
+
+        <h2 style="margin-top: 30px;">Execution Output</h2>
+
+        <div id="terminal">
+            <span class="terminal-success">
+                &gt; System ready. Select a device and execute a command.
+            </span>
+        </div>
+
+    </div>
+
+
+    <!-- RIGHT PANEL -->
+
+    <div class="panel">
+
+        <h2>CRUD Control Panel</h2>
+
+        <!-- DEVICE SELECTOR -->
+
+        <div class="device-selector">
+
+            <label for="deviceSelect">Target Device:</label>
+
+            <select id="deviceSelect">
+                {% for device, details in devices.items() %}
+                    <option value="{{ device }}">
+                        {{ device }} - {{ details.host }}
+                    </option>
+                {% endfor %}
+            </select>
+
+        </div>
+
+
+        <!-- CREATE LOOPBACK -->
+
+        <div class="crud-section create">
+
+            <h3>🟢 CREATE Loopback</h3>
+
+            <div class="form-group">
+
+                <input
+                    type="number"
+                    id="c_lb_id"
+                    placeholder="Loopback ID (e.g. 99)"
+                    min="0"
+                    required
+                >
+
+                <input
+                    type="text"
+                    id="c_ip"
+                    placeholder="IP Address (e.g. 1.1.1.1)"
+                    required
+                >
+
+            </div>
+
+            <button
+                class="btn btn-create"
+                onclick="executeAction('create_loopback')"
+            >
+                Create Loopback
+            </button>
+
+        </div>
+
+
+        <!-- CREATE VLAN -->
+
+        <div class="crud-section create">
+
+            <h3>🟢 CREATE VLAN</h3>
+
+            <div class="form-group">
+
+                <input
+                    type="number"
+                    id="c_vlan_id"
+                    placeholder="VLAN ID (e.g. 10)"
+                    min="1"
+                    max="4094"
+                >
+
+                <input
+                    type="text"
+                    id="c_vlan_name"
+                    placeholder="VLAN Name"
+                >
+
+            </div>
+
+            <button
+                class="btn btn-create"
+                onclick="executeAction('create_vlan')"
+            >
+                Create VLAN
+            </button>
+
+        </div>
+
+
+        <!-- READ -->
+
+        <div class="crud-section read">
+
+            <h3>🔵 READ Operations</h3>
+
+            <div class="form-group">
+
+                <button
+                    class="btn btn-read"
+                    onclick="executeAction('read_brief')"
+                >
+                    Show IP Interface Brief
+                </button>
+
+                <button
+                    class="btn btn-read"
+                    onclick="executeAction('read_vlan')"
+                >
+                    Show VLANs
+                </button>
+
+            </div>
+
+            <button
+                class="btn btn-read"
+                onclick="executeAction('read_backup')"
+            >
+                Backup Running Config
+            </button>
+
+        </div>
+
+
+        <!-- UPDATE DESCRIPTION -->
+
+        <div class="crud-section update">
+
+            <h3>🟡 UPDATE Interface Description</h3>
+
+            <div class="form-group">
+
+                <input
+                    type="text"
+                    id="u_interface"
+                    placeholder="Interface (e.g. FastEthernet0/0)"
+                >
+
+                <input
+                    type="text"
+                    id="u_desc"
+                    placeholder="New Description"
+                >
+
+            </div>
+
+            <button
+                class="btn btn-update"
+                onclick="executeAction('update_desc')"
+            >
+                Update Description
+            </button>
+
+        </div>
+
+
+        <!-- UPDATE INTERFACE STATE -->
+
+        <div class="crud-section update">
+
+            <h3>🟡 UPDATE Interface State</h3>
+
+            <div class="form-group">
+
+                <input
+                    type="text"
+                    id="s_interface"
+                    placeholder="Interface (e.g. FastEthernet0/0)"
+                >
+
+                <select id="s_state">
+                    <option value="no shutdown">No Shutdown</option>
+                    <option value="shutdown">Shutdown</option>
+                </select>
+
+            </div>
+
+            <button
+                class="btn btn-update"
+                onclick="executeAction('update_state')"
+            >
+                Update Interface State
+            </button>
+
+        </div>
+
+
+        <!-- DELETE LOOPBACK -->
+
+        <div class="crud-section delete">
+
+            <h3>🔴 DELETE Loopback</h3>
+
+            <div class="form-group">
+
+                <input
+                    type="number"
+                    id="d_lb_id"
+                    placeholder="Loopback ID to delete"
+                    min="0"
+                >
+
+                <button
+                    class="btn btn-delete"
+                    onclick="executeAction('delete_loopback')"
+                >
+                    Delete
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- DELETE VLAN -->
+
+        <div class="crud-section delete">
+
+            <h3>🔴 DELETE VLAN</h3>
+
+            <div class="form-group">
+
+                <input
+                    type="number"
+                    id="d_vlan_id"
+                    placeholder="VLAN ID to delete"
+                    min="1"
+                    max="4094"
+                >
+
+                <button
+                    class="btn btn-delete"
+                    onclick="executeAction('delete_vlan')"
+                >
+                    Delete VLAN
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- JAVASCRIPT -->
+
+<script>
+
+    const terminal = document.getElementById("terminal");
+
+    function showOutput(message, type = "info") {
+
+        const line = document.createElement("div");
+
+        line.className = "terminal-" + type;
+        line.textContent = message;
+
+        terminal.appendChild(line);
+        terminal.scrollTop = terminal.scrollHeight;
+    }
+
+
+    async function executeAction(action) {
+
+        const device = document.getElementById("deviceSelect").value;
+
+        let payload = {
+            device: device,
+            action: action
+        };
+
+        // =====================================
+        // COLLECT INPUTS
+        // =====================================
+
+        if (action === "create_loopback") {
+
+            payload.lb_id = document.getElementById("c_lb_id").value;
+            payload.ip = document.getElementById("c_ip").value;
+
+        }
+
+        else if (action === "create_vlan") {
+
+            payload.vlan_id = document.getElementById("c_vlan_id").value;
+            payload.vlan_name = document.getElementById("c_vlan_name").value;
+
+        }
+
+        else if (action === "update_desc") {
+
+            payload.interface = document.getElementById("u_interface").value;
+            payload.description = document.getElementById("u_desc").value;
+
+        }
+
+        else if (action === "update_state") {
+
+            payload.interface = document.getElementById("s_interface").value;
+            payload.state = document.getElementById("s_state").value;
+
+        }
+
+        else if (action === "delete_loopback") {
+
+            payload.lb_id = document.getElementById("d_lb_id").value;
+
+        }
+
+        else if (action === "delete_vlan") {
+
+            payload.vlan_id = document.getElementById("d_vlan_id").value;
+
+        }
+
+
+        // =====================================
+        // DELETE CONFIRMATION
+        // =====================================
+
+        if (action === "delete_loopback") {
+
+            if (!confirm(
+                "Are you sure you want to delete Loopback" +
+                payload.lb_id + " on " + device + "?"
+            )) {
+                return;
+            }
+
+        }
+
+        if (action === "delete_vlan") {
+
+            if (!confirm(
+                "Are you sure you want to delete VLAN " +
+                payload.vlan_id + " on " + device + "?"
+            )) {
+                return;
+            }
+
+        }
+
+
+        // =====================================
+        // EXECUTION
+        // =====================================
+
+        const buttons = document.querySelectorAll(".btn");
+
+        buttons.forEach(button => button.disabled = true);
+
+        terminal.innerHTML = "";
+
+        showOutput(
+            "> Executing [" + action.toUpperCase() + "] on " + device + "...",
+            "info"
+        );
+
+        try {
+
+            const response = await fetch("/execute", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(payload)
+
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || result.status !== "success") {
+
+                showOutput(
+                    "[-] ERROR: " + result.message,
+                    "error"
+                );
+
+            } else {
+
+                showOutput(
+                    "[+] SUCCESS: " + device,
+                    "success"
+                );
+
+                showOutput(result.message, "success");
+
+            }
+
+        }
+
+        catch (error) {
+
+            showOutput(
+                "[-] FATAL ERROR: " + error.message,
+                "error"
+            );
+
+        }
+
+        finally {
+
+            buttons.forEach(button => button.disabled = false);
+
+        }
+
+    }
+
+</script>
+
+</body>
+</html>

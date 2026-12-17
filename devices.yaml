@@ -1,0 +1,30 @@
+
+R1:
+  device_type: cisco_ios
+  host: 192.168.56.101
+  username: admin
+  password: cisco
+  secret: cisco
+  port: 22
+  disabled_algorithms:
+    pubkeys: ["rsa-sha2-256", "rsa-sha2-512"]
+
+R2:
+  device_type: cisco_ios
+  host: 192.168.56.102
+  username: admin
+  password: cisco
+  secret: cisco
+  port: 22
+  disabled_algorithms:
+    pubkeys: ["rsa-sha2-256", "rsa-sha2-512"]
+
+SW1:
+  device_type: cisco_ios
+  host: 192.168.56.104
+  username: admin
+  password: "NetAuto123"
+  secret: "NetAuto123"
+  port: 22
+  disabled_algorithms:
+    pubkeys: ["rsa-sha2-256", "rsa-sha2-512"]
